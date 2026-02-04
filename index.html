@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Do you love me?</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            overflow: hidden; /* Prevent scrollbars when button moves */
+        }
+        
+        .btn-shadow {
+            box-shadow: 0 4px 14px 0 rgba(0, 0, 0, 0.1);
+        }
+
+        /* Smooth transition for the Yes button growing */
+        #yesBtn {
+            transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* The No button needs to move instantly */
+        #noBtn {
+            transition: top 0.2s ease, left 0.2s ease; 
+        }
+
+        /* Float animation for the cute character */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .hidden-state {
+            display: none;
+            opacity: 0;
+            transition: opacity 0.5s;
+        }
+        
+        .visible-state {
+            display: flex;
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-pink-100 h-screen w-screen flex items-center justify-center relative select-none">
+
+    <!-- Main Card -->
+    <div id="card" class="bg-white p-8 md:p-12 rounded-3xl shadow-2xl max-w-lg w-full text-center relative z-10 mx-4 flex flex-col items-center min-h-[500px] justify-center">
+        
+        <!-- Cute Character SVG -->
+        <div class="mb-6 relative floating">
+            <!-- Heart -->
+            <svg class="absolute -top-2 -right-2 text-pink-500 w-10 h-10 animate-bounce" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+            </svg>
+            
+            <!-- Bear/Cat Face -->
+            <svg width="150" height="150" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <!-- Ears -->
+                <path d="M40 60 L60 100 L20 100 Z" fill="#F4A261" transform="rotate(-20 40 60)"/>
+                <path d="M160 60 L180 100 L140 100 Z" fill="#F4A261" transform="rotate(20 160 60)"/>
+                
+                <!-- Head -->
+                <ellipse cx="100" cy="110" rx="90" ry="80" fill="#F4A261"/>
+                
+                <!-- Eyes -->
+                <circle cx="65" cy="100" r="10" fill="#1F2937"/>
+                <circle cx="135" cy="100" r="10" fill="#1F2937"/>
+                
+                <!-- White shine in eyes -->
+                <circle cx="68" cy="98" r="3" fill="white"/>
+                <circle cx="138" cy="98" r="3" fill="white"/>
+                
+                <!-- Nose -->
+                <path d="M95 125 L105 125 L100 135 Z" fill="#FF6B6B"/>
+                
+                <!-- Cheeks -->
+                <circle cx="40" cy="120" r="15" fill="#FFC8DD" opacity="0.6"/>
+                <circle cx="160" cy="120" r="15" fill="#FFC8DD" opacity="0.6"/>
+            </svg>
+        </div>
+
+        <!-- Question Text -->
+        <h1 class="text-3xl md:text-4xl font-black text-gray-800 mb-12 leading-tight">
+            Do you love me <br><span class="text-pink-500">To soulee?</span>
+        </h1>
+
+        <!-- Buttons Area -->
+        <div id="btnContainer" class="w-full h-24 flex justify-center items-center gap-8">
+            
+            <!-- Yes Button -->
+            <button id="yesBtn" onclick="handleYesClick()" class="bg-pink-500 hover:bg-pink-600 text-white font-bold py-4 px-10 rounded-full text-2xl shadow-lg transform z-20 focus:outline-none transition-transform duration-200">
+                Yes
+            </button>
+
+            <!-- No Button -->
+            <button id="noBtn" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 px-8 rounded-full text-lg shadow-md focus:outline-none z-30">
+                No
+            </button>
+        </div>
+
+        <!-- Funny Footer Text -->
+        <p class="mt-8 text-gray-400 text-sm italic">"No" seems a bit shy 😈</p>
+    </div>
+
+    <!-- Success Message (Hidden by default) -->
+    <div id="successContainer" class="hidden-state fixed inset-0 flex-col items-center justify-center bg-pink-500 z-50 text-white text-center p-4">
+        <h1 class="text-6xl font-black mb-4 animate-bounce">YAYYY! ❤️</h1>
+        <p class="text-2xl font-bold">I knew you loved me To Soulee!</p>
+        <div class="mt-8 text-8xl animate-pulse">🥰 💖 😽</div>
+        <button onclick="location.reload()" class="mt-12 bg-white text-pink-500 px-8 py-3 rounded-full font-bold shadow-lg hover:scale-105 transition-transform">
+            Play Again
+        </button>
+    </div>
+
+    <script>
+        const noBtn = document.getElementById('noBtn');
+        const yesBtn = document.getElementById('yesBtn');
+        const card = document.getElementById('card');
+        const btnContainer = document.getElementById('btnContainer');
+        const successContainer = document.getElementById('successContainer');
+        
+        let isRunningAway = false;
+        let resetTimer; 
+        let isHoveringYes = false; 
+        
+        // Track mouse position globally
+        let lastMouseX = -1;
+        let lastMouseY = -1;
+        
+        document.addEventListener('mousemove', (e) => {
+            lastMouseX = e.clientX;
+            lastMouseY = e.clientY;
+        });
+
+        function moveNoButton() {
+            // Clear any existing timer
+            clearTimeout(resetTimer);
+
+            // 1. Move the button to absolute position if needed
+            if (!isRunningAway) {
+                isRunningAway = true;
+                
+                // Create a placeholder to keep layout stable and track original position
+                const rect = noBtn.getBoundingClientRect();
+                const placeholder = document.createElement('div');
+                placeholder.id = 'noBtnPlaceholder';
+                placeholder.style.width = rect.width + 'px';
+                placeholder.style.height = rect.height + 'px';
+                // Placeholder is invisible but takes up space
+                
+                // Insert placeholder where No button was
+                btnContainer.insertBefore(placeholder, noBtn);
+                
+                // Move No button to card container
+                noBtn.style.position = 'absolute';
+                card.appendChild(noBtn);
+            }
+
+            // 2. Calculate available space within the card
+            const cardWidth = card.clientWidth;
+            const cardHeight = card.clientHeight;
+            const btnWidth = noBtn.offsetWidth;
+            const btnHeight = noBtn.offsetHeight;
+            const padding = 20;
+
+            // 3. Generate random coordinates
+            const maxLeft = cardWidth - btnWidth - padding;
+            const maxTop = cardHeight - btnHeight - padding;
+            
+            const newLeft = Math.max(padding, Math.random() * maxLeft);
+            const newTop = Math.max(padding, Math.random() * maxTop);
+
+            // 4. Apply new position
+            noBtn.style.left = newLeft + 'px';
+            noBtn.style.top = newTop + 'px';
+
+            // 5. Try to return to start after 2 seconds
+            resetTimer = setTimeout(checkAndReturn, 2000);
+        }
+
+        // Checks if conditions are safe to return the button
+        function checkAndReturn() {
+            // Condition 1: If hovering Yes button, wait
+            if (isHoveringYes) {
+                resetTimer = setTimeout(checkAndReturn, 200);
+                return;
+            }
+
+            // Condition 2: If hovering the original position (placeholder), wait
+            const placeholder = document.getElementById('noBtnPlaceholder');
+            if (placeholder) {
+                const rect = placeholder.getBoundingClientRect();
+                // Check if mouse is inside the placeholder box
+                const isHoveringPlaceholder = 
+                    lastMouseX >= rect.left && 
+                    lastMouseX <= rect.right && 
+                    lastMouseY >= rect.top && 
+                    lastMouseY <= rect.bottom;
+
+                if (isHoveringPlaceholder) {
+                    resetTimer = setTimeout(checkAndReturn, 200);
+                    return;
+                }
+            }
+
+            // If safe, return to start
+            performReturn();
+        }
+
+        function performReturn() {
+            isRunningAway = false;
+            
+            // Clean up styles
+            noBtn.style.position = ''; 
+            noBtn.style.left = '';
+            noBtn.style.top = '';
+            
+            // Swap placeholder back with original button
+            const placeholder = document.getElementById('noBtnPlaceholder');
+            if (placeholder) {
+                placeholder.replaceWith(noBtn);
+            } else {
+                // Fallback if something went wrong
+                btnContainer.appendChild(noBtn);
+            }
+        }
+
+        // Trigger move on hover (desktop)
+        noBtn.addEventListener('mouseover', moveNoButton);
+        
+        // Trigger move on touch (mobile)
+        noBtn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            moveNoButton();
+        });
+
+        // Make Yes button grow dynamically
+        yesBtn.addEventListener('mouseover', () => {
+            isHoveringYes = true;
+            // Note: We don't clear timer here anymore, checkAndReturn handles the check
+            yesBtn.style.transform = "scale(1.3)";
+        });
+
+        yesBtn.addEventListener('mouseout', () => {
+            isHoveringYes = false;
+            yesBtn.style.transform = "scale(1)";
+        });
+
+        function handleYesClick() {
+            createConfetti();
+            card.style.display = 'none';
+            successContainer.style.display = 'flex';
+            setTimeout(() => {
+                successContainer.style.opacity = '1';
+            }, 50);
+        }
+
+        function createConfetti() {
+            const emojis = ['❤️', '💖', '💕', '🥰', '😻', '🌹'];
+            const container = document.body;
+            
+            for (let i = 0; i < 50; i++) {
+                const conf = document.createElement('div');
+                conf.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+                conf.style.position = 'fixed';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.top = '-50px';
+                conf.style.fontSize = (Math.random() * 20 + 20) + 'px';
+                conf.style.userSelect = 'none';
+                conf.style.zIndex = '9999';
+                conf.style.transition = `top ${Math.random() * 2 + 3}s linear, opacity 3s ease`;
+                
+                container.appendChild(conf);
+
+                setTimeout(() => {
+                    conf.style.top = '110vh';
+                    conf.style.opacity = '0';
+                }, 100);
+
+                setTimeout(() => {
+                    conf.remove();
+                }, 5000);
+            }
+        }
+    </script>
+</body>
+</html>
